@@ -1,2 +1,2 @@
 # devops-lab
-Production grade DevOps pipeline with  AWS, Kubernetes, Terraform and GitOps
+Production grade DevOps pipeline with  AI,AWS, Kubernetes, Terraform and GitOps
