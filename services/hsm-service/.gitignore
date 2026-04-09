@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+venv/
+.venv/
+
+# HSM sensitive files — NEVER commit
+softhsm/
+*.token
+softhsm2.conf
+tokens/
+*.so
+
+# Environment files — secrets live here
+.env
+*.env
+
+# Editor
+.DS_Store
+*.swp
+
+# Private keys / crypto artifacts
+*.pem
+*.der
+*.key
+
+# Generated signatures / test artifacts
+*.bin
+*.hex
+response.json
+sig.*
+pubkey.*
+
+# Docker artifacts
+*.log
+docker-compose.override.yml
