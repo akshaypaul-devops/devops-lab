@@ -13,21 +13,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            swig \
+            libssl-dev \
+            softhsm2 \
+            libsofthsm2-dev
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install dependencies (basic-api)
+      - name: Install dependencies
         run: |
-          cd services/basic-api
           pip install -r requirements.txt
 
       - name: Run tests
         run: |
-          cd services/basic-api
           pytest
 
-      - name: Build HSM Docker image
+      - name: Build Docker image
         run: |
-          docker build -t hsm-service ./services/hsm-service
+          docker build -t hsm-service .
