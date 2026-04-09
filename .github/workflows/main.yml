@@ -13,6 +13,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # ------------------------
+      # System dependencies (for HSM)
+      # ------------------------
       - name: Install system dependencies
         run: |
           sudo apt-get update
@@ -23,21 +26,33 @@ jobs:
             softhsm2 \
             libsofthsm2-dev
 
+      # ------------------------
+      # Python setup
+      # ------------------------
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
+      # ------------------------
+      # Install dependencies (basic-api)
+      # ------------------------
+      - name: Install dependencies (basic-api)
         run: |
           cd services/hsm-service
           pip install -r requirements.txt
 
-      - name: Run tests
+      # ------------------------
+      # Run tests (ONLY where tests exist)
+      # ------------------------
+      - name: Run tests (basic-api)
         run: |
           cd services/hsm-service
           pytest
 
-      - name: Build Docker image
+      # ------------------------
+      # Build HSM Docker image
+      # ------------------------
+      - name: Build Docker image (hsm-service)
         run: |
-          docker build -t hsm-service .
+          docker build -t hsm-service ./services/hsm-service
