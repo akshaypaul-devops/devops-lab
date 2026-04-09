@@ -10,22 +10,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # ------------------------
+      # Checkout
+      # ------------------------
       - name: Checkout code
         uses: actions/checkout@v4
-
-      # ------------------------
-      # System dependencies (for HSM)
-      # ------------------------
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            swig \
-            python3-dev \
-            libssl-dev \
-            softhsm2 \
-            libsofthsm2-dev
 
       # ------------------------
       # Python setup
@@ -36,7 +25,14 @@ jobs:
           python-version: "3.11"
 
       # ------------------------
-      # Install dependencies (basic-api)
+      # Upgrade pip
+      # ------------------------
+      - name: Upgrade pip
+        run: |
+          python -m pip install --upgrade pip
+
+      # ------------------------
+      # Install dependencies
       # ------------------------
       - name: Install dependencies (basic-api)
         run: |
@@ -44,7 +40,7 @@ jobs:
           pip install -r requirements.txt
 
       # ------------------------
-      # Run tests (ONLY where tests exist)
+      # Run tests
       # ------------------------
       - name: Run tests (basic-api)
         run: |
@@ -52,7 +48,7 @@ jobs:
           pytest
 
       # ------------------------
-      # Build HSM Docker image
+      # Build Docker image
       # ------------------------
       - name: Build Docker image (hsm-service)
         run: |
