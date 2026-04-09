@@ -22,6 +22,7 @@ jobs:
           sudo apt-get install -y \
             build-essential \
             swig \
+            python3-dev \
             libssl-dev \
             softhsm2 \
             libsofthsm2-dev
