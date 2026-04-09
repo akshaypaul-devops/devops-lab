@@ -16,7 +16,6 @@ RUN pip install --upgrade pip && \
 
 COPY app.py .
 COPY hsm_signer.py .
-COPY app/ app/
 
 # ==============================
 # STAGE 2 — Runtime
