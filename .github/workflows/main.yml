@@ -39,7 +39,7 @@ jobs:
       # ------------------------
       - name: Install dependencies (basic-api)
         run: |
-          cd services/hsm-service
+          cd services/basic-api
           pip install -r requirements.txt
 
       # ------------------------
@@ -47,7 +47,7 @@ jobs:
       # ------------------------
       - name: Run tests (basic-api)
         run: |
-          cd services/hsm-service
+          cd services/basic-api
           pytest
 
       # ------------------------
