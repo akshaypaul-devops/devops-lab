@@ -1,190 +1,194 @@
-# 🔐 HSM Secure Signing API (PKCS11)
+🔐 HSM Secure Signing API (PKCS#11) — DevSecOps Pipeline
 
-A production-style HSM-backed signing service using PKCS#11, SoftHSM, and Docker.  
-This project demonstrates secure cryptographic signing using an HSM abstraction, designed to be portable to enterprise HSM solutions like AWS CloudHSM or Thales.
+A production style, security first cryptographic signing service using PKCS#11, SoftHSM, Docker, and a complete DevSecOps pipeline with AWS integration.
 
----
+This project demonstrates how to design, secure, and deliver an HSM-backed signing service from development to cloud-ready deployment.
 
-## 🚀 Features
+###
 
-- HSM-based RSA signing via PKCS#11  
-- SoftHSM-backed secure key storage  
-- Dockerized deployment  
-- API key based authentication  
-- Signature verification workflow  
-- Health endpoint for monitoring  
-- Non-root container execution  
-- Environment-based configuration  
+🚀 Key Highlights
 
----
+* HSM-based RSA signing via PKCS#11
+* SoftHSM-backed secure key storage (development only)
+* Dockerized and hardened container runtime
+* CI/CD pipeline with security enforcement
+* Container vulnerability scanning (Trivy)
+* AWS ECR integration (artifact registry)
+* Rate limiting and API key authentication
+* Production-ready architecture design (extensible to real HSM)
 
-## 🧠 Architecture
+###
 
-Client → Flask API → PKCS#11 → HSM (SoftHSM)
+🧠 Architecture
 
----
+Client → API (Flask) → PKCS#11 → HSM (SoftHSM)
+CI/CD → Docker → Trivy → AWS ECR
 
-## ⚠️ Security Notice
+###
 
-- SoftHSM is used for development and testing only.  
-- Replace with hardware-backed HSM (CloudHSM / Thales / Utimaco) in production.  
-- Do NOT expose this API directly to the internet without TLS, authentication, and rate limiting.  
+⚠️ Security Notice
 
----
+* SoftHSM is used strictly for development and testing.
+* This service is **not intended for direct public exposure**.
+* Production deployment must include:
 
-## 🔧 Setup
+  * TLS (HTTPS)
+  * Multi level Strong authentication (JWT / mTLS)
+  * API Gateway / WAF
+  * Secrets management
 
-### 1. Clone the repository
+###
+
+🔧 Local Setup
+
+1. Clone repository
 
 ```bash
 git clone https://github.com/akshaypaul-devops/devops-lab.git
 cd devops-lab
 ```
 
----
+###
 
-### 2. Create `.env` file
+2. Create `.env`
 
 ```bash
-API_KEY=your-api-key-here
-HSM_PIN=your-secure-pin
+API_KEY=<REPLACE_ME>
+HSM_PIN=<REPLACE_ME>
 PKCS11_LIB_PATH=/usr/lib/softhsm/libsofthsm2.so
 SOFTHSM2_CONF=/etc/softhsm2.conf
 ```
 
----
+> Never commit `.env` files or real credentials.
 
-### 3. Build and run the container
+###
+
+3. Build and run
 
 ```bash
 docker build -t hsm-secure-api .
 
 docker run -d \
---env-file .env \
--p 127.0.0.1:5001:5000 \
---name hsm-api \
--v ~/hsm-data:/tmp/softhsm \
--v ~/.config/softhsm2/softhsm2.conf:/etc/softhsm2.conf \
---read-only \
---cap-drop ALL \
-hsm-secure-api
+  --env-file .env \
+  -p 127.0.0.1:5001:5000 \
+  --name hsm-api \
+  -v ~/hsm-data:/tmp/softhsm \
+  -v ~/.config/softhsm2/softhsm2.conf:/etc/softhsm2.conf \
+  --read-only \
+  --cap-drop ALL \
+  hsm-secure-api
 ```
 
----
+###
 
-## 📡 API Usage
-
-### 🔑 Sign Data
+📡 API Usage
 
 ```bash
-curl -H "x-api-key: your-api-key-here" \
+curl -H "x-api-key: <REPLACE_ME>" \
 "http://127.0.0.1:5001/sign?data=hello"
 ```
 
----
+###
 
-## 🧪 End-to-End Testing
+ 🧪 End-to-End Testing
 
-### 1. Initialize SoftHSM token
+Initialize token:
 
 ```bash
 docker exec -it hsm-api softhsm2-util --init-token --free \
---label "my-token" --pin your-secure-pin --so-pin your-secure-pin
+--label "my-token" --pin <REPLACE_ME> --so-pin <REPLACE_ME>
 ```
 
----
-
-### 2. Generate key pair inside HSM
+Generate key:
 
 ```bash
 docker exec -it hsm-api pkcs11-tool \
 --module /usr/lib/softhsm/libsofthsm2.so \
---login --pin your-secure-pin \
+--login --pin <REPLACE_ME> \
 --keypairgen --key-type rsa:2048 \
 --id 01 --label signing-key
 ```
 
----
-
-### 3. Call signing API
-
-```bash
-curl -H "x-api-key: your-api-key-here" \
-"http://127.0.0.1:5001/sign?data=hello" > response.json
-```
-
----
-
-### 4. Extract signature
+Verify signature:
 
 ```bash
 jq -r .signature response.json | xxd -r -p > sig.bin
+openssl pkeyutl -verifyrecover -pubin -inkey pubkey.pem -in sig.bin
 ```
 
----
+###
 
-### 5. Extract public key
+⚙️ CI/CD Pipeline
 
-```bash
-docker exec -it hsm-api pkcs11-tool \
---module /usr/lib/softhsm/libsofthsm2.so \
---read-object --type pubkey --id 01 > pubkey.der
+Implemented using GitHub Actions.
 
-openssl rsa -pubin -inform DER -in pubkey.der -out pubkey.pem
-```
+Pipeline stages:
 
----
+1. Code checkout
+2. Dependency installation
+3. Test execution
+4. Docker image build
+5. Security scan (Trivy)
+6. Push image to AWS ECR
 
-### 6. Verify signature
+###
 
-```bash
-openssl pkeyutl -verifyrecover \
--pubin -inkey pubkey.pem \
--in sig.bin
-```
+🔐 DevSecOps Features
 
-Expected output:
+* Container vulnerability scanning with Trivy
+* Security gate (fails on critical vulnerabilities)
+* Non-root container execution
+* Read-only filesystem
+* Dropped Linux capabilities
+* No sensitive data logging
+* Localhost-only binding
 
-```
-hello
-```
+###
 
----
+☁️ AWS Integration
 
-## 🔒 Security Considerations
+Container images are pushed to:
 
-- Secrets managed via `.env` (never committed)  
-- Use strong PINs and rotate regularly  
-- HSM private keys never leave secure storage  
-- Token storage isolated via mounted volume  
-- Container runs as non-root user  
-- Container started with read-only filesystem  
-- Linux capabilities dropped (`--cap-drop ALL`)  
-- Avoid logging sensitive data (PIN, keys, payloads)  
-- Implement rate limiting before production use  
-- Use TLS termination (Nginx / Load Balancer)  
+👉 Amazon ECR
 
----
+This enables:
 
-## 🏗️ Production Considerations
+* Versioned image storage
+* Deployment readiness
+* Integration with ECS / Kubernetes
 
-- Replace SoftHSM with enterprise HSM  
-- Integrate with Vault / AWS Secrets Manager  
-- Enable HTTPS (TLS)  
-- Add WAF / API Gateway  
-- Centralized logging (ELK / Prometheus / Grafana)  
-- Kubernetes deployment with security policies  
-- Use mTLS or OAuth/JWT for authentication  
+###
 
----
+🔒 Security Considerations
 
-## 🎯 Key Highlight
+* Secrets are environment-specific and not committed
+* Strong API keys and HSM PINs required
+* Private keys never leave HSM
+* Rate limiting prevents abuse
+* TLS and API Gateway recommended for production
+* Secrets should be managed using Vault or AWS Secrets Manager
 
-PKCS#11-compliant design enables seamless migration from SoftHSM to real HSMs without code changes.
+###
 
----
+🏗️ Production Roadmap
 
-## 👨‍💻 Author
+* Replace SoftHSM with enterprise HSM (CloudHSM / Thales)
+* Add TLS termination (Nginx / ALB)
+* Implement JWT / OAuth authentication
+* Deploy via ECS or Kubernetes
+* Add observability (Prometheus / Grafana / ELK)
+* Integrate Secrets Manager
+* Implement key rotation
 
-Akshay Paul  
-DevOps / Platform / Site Reliability Engineer  
+###
+
+🎯 Key Insight
+
+The system is PKCS#11-compliant, enabling seamless migration from development HSM (SoftHSM) to enterprise hardware HSM without application changes.
+
+----------------------------------------------
+
+👨‍💻 Author
+
+Akshay Paul
+DevOps | Platform Engineering | Site Reliability Engineering
