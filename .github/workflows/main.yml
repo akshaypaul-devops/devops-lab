@@ -1,4 +1,4 @@
-name: CI Pipeline
+name: CI/CD Pipeline
 
 on:
   push:
@@ -8,58 +8,42 @@ on:
 permissions:
   contents: read
 
+env:
+  IMAGE_NAME: hsm-service
+
 jobs:
-  build-and-test:
+  build-test-scan:
     runs-on: ubuntu-latest
 
     steps:
-      # ------------------------
       # Checkout
-      # ------------------------
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # ------------------------
-      # Python setup
-      # ------------------------
+      # Setup Python
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      # ------------------------
-      # Upgrade pip
-      # ------------------------
-      - name: Upgrade pip
-        run: |
-          python -m pip install --upgrade pip
-
-      # ------------------------
       # Install dependencies
-      # ------------------------
-      - name: Install dependencies (basic-api)
+      - name: Install dependencies
         run: |
           cd services/basic-api
           pip install -r requirements.txt
 
-      # ------------------------
       # Run tests
-      # ------------------------
-      - name: Run tests (basic-api)
+      - name: Run tests
         run: |
           cd services/basic-api
           pytest
 
-      # ------------------------
       # Build Docker image
-      # ------------------------
-      - name: Build Docker image (hsm-service)
+      - name: Build Docker image
         run: |
-          docker build -t hsm-service ./services/hsm-service
+          docker build -t $IMAGE_NAME ./services/hsm-service
 
-      # ------------------------
-      # Scan Docker image (Trivy)
-      # ------------------------
+      # 🔐 Trivy scan (FAIL on vulnerability)
       - name: Scan Docker image (Trivy)
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.50.0 image hsm-service
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.50.0 image --severity HIGH,CRITICAL --exit-code 1 $IMAGE_NAME
