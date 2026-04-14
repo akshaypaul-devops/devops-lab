@@ -1,14 +1,38 @@
 from flask import Flask, jsonify, request
-from hsm_signer import HSMSigner
 import os
 import logging
 
-app = Flask(__name__)
+# ------------------------
+# LOGGING SETUP
+# ------------------------
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s"
+)
 
 # ------------------------
-# LOGGING
+# SAFE IMPORT (HSM optional)
 # ------------------------
-logging.basicConfig(level=logging.INFO)
+try:
+    from hsm_signer import HSMSigner
+    logging.info("HSMSigner imported successfully")
+except Exception as e:
+    logging.error(f"HSM import failed: {str(e)}")
+    HSMSigner = None
+
+# ------------------------
+# RATE LIMITING
+# ------------------------
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+
+app = Flask(__name__)
+
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=["10 per minute"]
+)
 
 # ------------------------
 # AUTH FUNCTION
@@ -16,7 +40,6 @@ logging.basicConfig(level=logging.INFO)
 def is_authorized(req):
     api_key = req.headers.get("x-api-key")
     return api_key == os.environ.get("API_KEY")
-
 
 # ------------------------
 # ROUTES
@@ -30,55 +53,56 @@ def home():
     })
 
 
-@app.route("/live")
-def live():
-    return jsonify({"status": "alive"}), 200
-
-
 @app.route("/health")
 def health():
     return jsonify({"status": "healthy"}), 200
 
 
-@app.route("/secure")
-def secure():
-    if not is_authorized(request):
-        return jsonify({"error": "unauthorized"}), 401
-
-    return jsonify({"message": "secure access granted"})
-
-
 @app.route("/sign")
+@limiter.limit("5 per minute")
 def sign():
-    if not is_authorized(request):
-        return jsonify({"error": "unauthorized"}), 401
-
     try:
-        data = request.args.get("data", "hello-from-stephen").encode()
+        # AUTH
+        if not is_authorized(request):
+            logging.warning("Unauthorized request")
+            return jsonify({"error": "unauthorized"}), 401
+
+        data = request.args.get("data")
+
+        # VALIDATION
+        if not data:
+            return jsonify({"error": "missing data parameter"}), 400
+
+        if len(data) > 256:
+            return jsonify({"error": "data too large"}), 400
+
+        logging.info(f"Sign request received: {data}")
+
+        # HSM check
+        if HSMSigner is None:
+            logging.error("HSM not initialized - check logs")
+            return jsonify({
+                "error": "HSM initialization failed"
+            }), 500
 
         signer = HSMSigner()
-        signature = signer.sign_payment(data)
-
-        if not signature:
-            logging.error("Empty signature returned")
-            return jsonify({"error": "signing_failed"}), 500
+        signature = signer.sign_payment(data.encode())
 
         logging.info("Signing successful")
 
         return jsonify({
-            "data": data.decode(),
+            "data": data,
             "signature": signature.hex()
         })
 
     except Exception as e:
-        logging.exception("Signing failed")
+        logging.error(f"Signing failed: {str(e)}")
+
         return jsonify({
-            "error": "internal_error",
-            "message": str(e)
+            "error": "internal server error"
         }), 500
 
 
-# Optional: avoid favicon 404 noise
 @app.route('/favicon.ico')
 def favicon():
     return '', 204
