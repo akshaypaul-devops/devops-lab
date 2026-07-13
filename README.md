@@ -167,6 +167,7 @@ This enables:
 * Rate limiting prevents abuse
 * TLS and API Gateway recommended for production
 * Secrets should be managed using Vault or AWS Secrets Manager
+* Encryption must be done at application level for some cases(16-Byte IV)
 
 ###
 
